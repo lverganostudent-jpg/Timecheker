@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Time In / Time Out System</title>
+  <style>
+    body { font-family: Arial, sans-serif; text-align: center; margin: 40px; }
+    select, button { padding: 10px; margin: 10px; font-size: 16px; }
+    table { margin: 20px auto; border-collapse: collapse; width: 95%; }
+    th, td { border: 1px solid #333; padding: 8px; text-align: center; }
+  </style>
+</head>
+<body>
+  <h2>Time In / Time Out Tracker</h2>
+
+  <label for="nameSelect">Select Name:</label>
+  <select id="nameSelect">
+    <option value="Ariana">Ariana</option>
+    <option value="Rence">Rence</option>
+    <option value="Marry">Marry</option>
+    <option value="Collyne">Collyne</option>
+  </select>
+
+  <label for="monthSelect">Select Month:</label>
+  <select id="monthSelect"></select>
+
+  <br><br>
+  <button onclick="timeIn()">⏱ Time In</button>
+  <button onclick="timeOut()">✅ Time Out</button>
+  <button onclick="downloadCSV()">⬇ Download CSV</button>
+  <button onclick="clearRecords()">🗑 Clear Records</button>
+  
+  <h3>Records</h3>
+  <table id="recordTable">
+    <tr>
+      <th>#</th>
+      <th>Name</th>
+      <th>Month</th>
+      <th>Time In</th>
+      <th>Time Out</th>
+    </tr>
+  </table>
+
+  <script>
+    let records = JSON.parse(localStorage.getItem("records")) || [];
+
+    // Load month options and select current month
+    function loadMonths() {
+      const monthNames = [
+        "January","February","March","April","May","June",
+        "July","August","September","October","November","December"
+      ];
+      const now = new Date();
+      const currentMonth = now.getMonth();
+      const monthSelect = document.getElementById("monthSelect");
+      for (let i = currentMonth; i < 12; i++) {
+        const opt = document.createElement("option");
+        opt.value = monthNames[i];
+        opt.textContent = monthNames[i];
+        monthSelect.appendChild(opt);
+      }
+      monthSelect.value = monthNames[currentMonth];
+    }
+
+    // Format date and time for display
+    function formatDateTime() {
+      const now = new Date();
+      return now.toLocaleString("en-US", {
+        weekday: "short",
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true
+      });
+    }
+
+    // Save and update records in localStorage
+    function saveRecords() {
+      localStorage.setItem("records", JSON.stringify(records));
+      displayRecords();
+    }
+
+    // Handle time in
+    function timeIn() {
+      const name = document.getElementById("nameSelect").value;
+      const month = document.getElementById("monthSelect").value;
+      const now = formatDateTime();
+
+      records.push({ name, month, timeIn: now, timeOut: "" });
+      saveRecords();
+      alert(`${name} timed in on ${now} for ${month}`);
+    }
+
+    // Handle time out
+    function timeOut() {
+      const name = document.getElementById("nameSelect").value;
+      const month = document.getElementById("monthSelect").value;
+      const now = formatDateTime();
+
+      const lastRecord = [...records].reverse().find(r => r.name === name && r.month === month && r.timeOut === "");
+      if (lastRecord) {
+        lastRecord.timeOut = now;
+        saveRecords();
+        alert(`${name} timed out on ${now} for ${month}`);
+      } else {
+        alert("⚠ No matching Time In found for " + name + " in " + month);
+      }
+    }
+
+    // Clear all records
+    function clearRecords() {
+      if (confirm("Are you sure you want to clear all records?")) {
+        records = [];
+        saveRecords();
+      }
+    }
+
+    // Display records in table
+    function displayRecords() {
+      const table = document.getElementById("recordTable");
+      table.innerHTML = `
+        <tr>
+          <th>#</th>
+          <th>Name</th>
+          <th>Month</th>
+          <th>Time In</th>
+          <th>Time Out</th>
+        </tr>`;
+      records.forEach((rec, index) => {
+        const row = `<tr>
+          <td>${index + 1}</td>
+          <td>${rec.name}</td>
+          <td>${rec.month}</td>
+          <td>${rec.timeIn}</td>
+          <td>${rec.timeOut || "-"}</td>
+        </tr>`;
+        table.innerHTML += row;
+      });
+    }
+
+    // Download as CSV
+    function downloadCSV() {
+      if (records.length === 0) {
+        alert("No records to download.");
+        return;
+      }
+      let csv = "No,Name,Month,Time In,Time Out\n";
+      records.forEach((rec, index) => {
+        csv += `${index + 1},${rec.name},${rec.month},${rec.timeIn},${rec.timeOut || ""}\n`;
+      });
+
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.setAttribute("href", url);
+      link.setAttribute("download", "TimeRecords.csv");
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    loadMonths();
+    displayRecords();
+  </script>
+</body>
+</html>
